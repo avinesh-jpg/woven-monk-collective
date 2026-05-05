@@ -15,6 +15,8 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        monk: "bg-foreground text-background hover:bg-foreground/85 rounded-none tracking-[0.18em] uppercase text-xs px-7 h-12",
+        monkOutline: "border border-current bg-transparent hover:bg-foreground hover:text-background rounded-none tracking-[0.18em] uppercase text-xs px-7 h-12 transition-colors",
       },
       size: {
         default: "h-10 px-4 py-2",
