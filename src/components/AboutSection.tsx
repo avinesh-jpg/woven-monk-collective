@@ -23,7 +23,7 @@ const AboutSection = () => (
             Crafting a Vision, One Thread at a Time
           </h2>
           <p className="text-muted-foreground leading-relaxed mb-4">
-            Meet <strong className="text-foreground">Kavita</strong>—a Mompreneur with over 10 years of fashion industry experience. From understanding the intricacies of fabric sourcing to mastering the art of global logistics, her journey has been woven with passion and precision.
+            Meet <strong className="text-foreground">Kavita—NIFT Alumini </strong>& Mompreneur with over 10 years of fashion industry experience. From understanding the intricacies of fabric sourcing to mastering the art of global logistics, her journey has been woven with passion and precision.
           </p>
           <p className="text-muted-foreground leading-relaxed mb-4">
             Her vision for WovenMonk is simple yet ambitious: to collaborate with and manufacture for global brands through sustainable and ethical practices. Every garment that leaves our facility carries the promise of quality, fairness, and conscious craftsmanship.
@@ -34,12 +34,12 @@ const AboutSection = () => (
               <p className="text-sm text-muted-foreground mt-1">Years Experience</p>
             </div>
             <div>
-              <p className="font-heading text-3xl font-bold text-primary">50+</p>
+              <p className="font-heading text-3xl font-bold text-primary">30+</p>
               <p className="text-sm text-muted-foreground mt-1">Brand Partners</p>
             </div>
             <div>
-              <p className="font-heading text-3xl font-bold text-primary">15+</p>
-              <p className="text-sm text-muted-foreground mt-1">Countries Served</p>
+              <p className="font-heading text-3xl font-bold text-primary">22+</p>
+              <p className="text-sm text-muted-foreground mt-1">Shipped Countries</p>
             </div>
           </div>
         </div>

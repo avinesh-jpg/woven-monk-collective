@@ -1,7 +1,9 @@
-// src/pages/BlogPost.tsx
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
+// Add these imports
+import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
 import { Calendar, User, ArrowLeft, Tag, Clock } from 'lucide-react';
 import { blogStorage } from '@/services/blogStorage';
 import { BlogPost as BlogPostType } from '@/types/blog';
@@ -20,8 +22,9 @@ const BlogPost = () => {
       return;
     }
 
-    const loadPost = () => {
-      const foundPost = blogStorage.getPostBySlug(slug);
+    const loadPost = async () => {
+      setLoading(true);
+      const foundPost = await blogStorage.getPostBySlug(slug);
       if (!foundPost) {
         navigate('/blog');
         return;
@@ -108,9 +111,46 @@ const BlogPost = () => {
             </div>
           </div>
 
-          {/* Content */}
+          {/* Content - Fixed version without inline property */}
           <div className="prose prose-lg prose-primary max-w-none">
-            <ReactMarkdown>{post.content}</ReactMarkdown>
+            <ReactMarkdown 
+              remarkPlugins={[remarkGfm]}
+              rehypePlugins={[rehypeRaw]}
+              components={{
+                // Custom styling for headings
+                h1: ({ node, ...props }) => <h1 className="text-3xl font-bold mt-8 mb-4" {...props} />,
+                h2: ({ node, ...props }) => <h2 className="text-2xl font-bold mt-6 mb-3" {...props} />,
+                h3: ({ node, ...props }) => <h3 className="text-xl font-semibold mt-5 mb-2" {...props} />,
+                h4: ({ node, ...props }) => <h4 className="text-lg font-semibold mt-4 mb-2" {...props} />,
+                // Custom styling for lists
+                ul: ({ node, ...props }) => <ul className="list-disc pl-6 my-4 space-y-2" {...props} />,
+                ol: ({ node, ...props }) => <ol className="list-decimal pl-6 my-4 space-y-2" {...props} />,
+                li: ({ node, ...props }) => <li className="text-muted-foreground" {...props} />,
+                // Custom styling for bold, italic, etc.
+                strong: ({ node, ...props }) => <strong className="font-bold text-primary" {...props} />,
+                em: ({ node, ...props }) => <em className="italic" {...props} />,
+                // Custom styling for blockquotes
+                blockquote: ({ node, ...props }) => (
+                  <blockquote className="border-l-4 border-primary pl-4 my-4 italic text-muted-foreground" {...props} />
+                ),
+                // Fixed code component - removed 'inline' property check
+                code: ({ node, className, children, ...props }) => {
+                  const match = /language-(\w+)/.exec(className || '');
+                  const isInline = !match && !className?.includes('language-');
+                  return isInline ? (
+                    <code className="bg-secondary px-1 py-0.5 rounded text-sm" {...props}>
+                      {children}
+                    </code>
+                  ) : (
+                    <code className="block bg-secondary p-4 rounded-lg my-4 overflow-x-auto" {...props}>
+                      {children}
+                    </code>
+                  );
+                },
+              }}
+            >
+              {post.content}
+            </ReactMarkdown>
           </div>
 
           {/* Tags */}

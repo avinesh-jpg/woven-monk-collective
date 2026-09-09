@@ -1,4 +1,3 @@
-// src/pages/BlogListing.tsx
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, User, Search } from 'lucide-react';
@@ -15,8 +14,9 @@ const BlogListing = () => {
   const [selectedTag, setSelectedTag] = useState<string>('');
 
   useEffect(() => {
-    const loadPosts = () => {
-      const allPosts = blogStorage.getAllPosts();
+    const loadPosts = async () => {
+      setLoading(true);
+      const allPosts = await blogStorage.getPublishedPosts();
       setPosts(allPosts);
       setFilteredPosts(allPosts);
       setLoading(false);

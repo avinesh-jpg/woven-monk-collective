@@ -1,4 +1,3 @@
-// src/pages/AdminDashboard.tsx
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Plus, Edit, Trash2, LogOut, Eye, User } from 'lucide-react';
@@ -10,6 +9,7 @@ const AdminDashboard = () => {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
   const [adminEmail, setAdminEmail] = useState<string>('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     // Check authentication
@@ -28,14 +28,16 @@ const AdminDashboard = () => {
     loadPosts();
   }, [navigate]);
 
-  const loadPosts = () => {
-    const allPosts = blogStorage.getAdminPosts();
+  const loadPosts = async () => {
+    setLoading(true);
+    const allPosts = await blogStorage.getAdminPosts();
     setPosts(allPosts);
+    setLoading(false);
   };
 
-  const handleDelete = (id: string) => {
-    blogStorage.deletePost(id);
-    loadPosts();
+  const handleDelete = async (id: string) => {
+    await blogStorage.deletePost(id);
+    await loadPosts();
     setShowDeleteConfirm(null);
   };
 
@@ -52,6 +54,14 @@ const AdminDashboard = () => {
       day: 'numeric',
     });
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

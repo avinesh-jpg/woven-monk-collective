@@ -1,156 +1,123 @@
-// src/services/blogStorage.ts
-import { BlogPost } from '@/types/blog';
+import { BlogPost, BlogFormData } from '@/types/blog';
 
-const STORAGE_KEY = 'wovenmonk_blog_posts';
+const API_URL = ''; // Empty means same domain
 
-class BlogStorage {
-  private posts: BlogPost[] = [];
+// Helper function to generate slug
+const generateSlug = (title: string): string => {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+};
 
-  constructor() {
-    this.loadPosts();
-  }
+// Helper function to generate ID
+const generateId = (): string => {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+};
 
-  private loadPosts() {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      this.posts = JSON.parse(stored);
-    } else {
-      // Add sample blog posts
-      this.posts = [
-        {
-          id: '1',
-          title: 'The Future of Sustainable Fashion Manufacturing',
-          slug: 'future-of-sustainable-fashion-manufacturing',
-          excerpt: 'Discover how ethical manufacturing practices are shaping the future of the fashion industry and why sustainability matters more than ever.',
-          content: `# The Future of Sustainable Fashion Manufacturing
-
-The fashion industry is at a crossroads. With increasing awareness about environmental impact, sustainable manufacturing has become not just a trend, but a necessity.
-
-## Why Sustainability Matters
-
-Traditional fashion manufacturing has been one of the largest contributors to global pollution. From water usage to chemical runoff, the environmental toll has been significant. But change is happening.
-
-## Our Approach at WovenMonk
-
-At WovenMonk, we believe that premium quality and environmental responsibility can coexist. Here's how:
-
-- **Organic Materials**: We prioritize organic cotton and sustainable fibers
-- **Water Conservation**: Our facilities use advanced water recycling systems
-- **Ethical Labor**: Fair wages and safe working conditions for all workers
-
-## The Road Ahead
-
-The future of fashion lies in transparency, traceability, and ethical practices. Brands that embrace these values will lead the industry forward.`,
-          featuredImage: 'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666',
-          author: 'Kavita',
-          publishedAt: '2024-03-15T10:00:00Z',
-          updatedAt: '2024-03-15T10:00:00Z',
-          status: 'published',
-          tags: ['sustainability', 'manufacturing', 'ethics']
-        },
-        {
-          id: '2',
-          title: 'Understanding Woven Fabrics: A Comprehensive Guide',
-          slug: 'understanding-woven-fabrics-guide',
-          excerpt: 'From cotton to linen, learn about different types of woven fabrics and their applications in garment manufacturing.',
-          content: `# Understanding Woven Fabrics: A Comprehensive Guide
-
-Woven fabrics are the backbone of quality garment manufacturing. Understanding their characteristics is crucial for brands looking to create exceptional products.
-
-## Types of Woven Fabrics
-
-### Cotton Poplin
-Lightweight and crisp, perfect for shirts and summer dresses.
-
-### Twill
-Characterized by diagonal lines, durable and wrinkle-resistant.
-
-### Linen
-Breathable and eco-friendly, ideal for warm-weather garments.
-
-## Choosing the Right Fabric
-
-Consider these factors:
-- **End Use**: What garment are you creating?
-- **Season**: Summer vs. winter collections
-- **Care Requirements**: Easy care vs. delicate handling
-
-## Quality Indicators
-
-High-quality woven fabrics should have:
-- Consistent thread count
-- Even weave structure
-- Minimal defects
-- Proper finishing
-
-Partner with WovenMonk for expert guidance in fabric selection and manufacturing.`,
-          featuredImage: 'https://images.unsplash.com/photo-1523381294911-8d3cead13475',
-          author: 'Kavita',
-          publishedAt: '2024-03-10T10:00:00Z',
-          updatedAt: '2024-03-10T10:00:00Z',
-          status: 'published',
-          tags: ['fabrics', 'education', 'quality']
-        }
-      ];
-      this.savePosts();
+export const blogStorage = {
+  // Get all posts from server
+  async getAllPosts(): Promise<BlogPost[]> {
+    try {
+      const response = await fetch(`${API_URL}/get-posts.php`);
+      const posts = await response.json();
+      return Array.isArray(posts) ? posts : [];
+    } catch (error) {
+      console.error('Failed to load posts:', error);
+      return [];
     }
-  }
+  },
 
-  private savePosts() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.posts));
-  }
+  // Get only published posts
+  async getPublishedPosts(): Promise<BlogPost[]> {
+    const posts = await this.getAllPosts();
+    return posts.filter((p) => p.status === 'published');
+  },
 
-  getAllPosts(): BlogPost[] {
-    return this.posts.filter(post => post.status === 'published').sort((a, b) => 
-      new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-    );
-  }
+  // Get posts for admin (all posts)
+  async getAdminPosts(): Promise<BlogPost[]> {
+    return this.getAllPosts();
+  },
 
-  getPostBySlug(slug: string): BlogPost | undefined {
-    return this.posts.find(post => post.slug === slug && post.status === 'published');
-  }
+  // Get post by slug
+  async getPostBySlug(slug: string): Promise<BlogPost | undefined> {
+    const posts = await this.getAllPosts();
+    return posts.find((p) => p.slug === slug);
+  },
 
-  getAdminPosts(): BlogPost[] {
-    return this.posts.sort((a, b) => 
-      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    );
-  }
+  // Get post by ID
+  async getPostById(id: string): Promise<BlogPost | undefined> {
+    const posts = await this.getAllPosts();
+    return posts.find((p) => p.id === id);
+  },
 
-  createPost(post: Omit<BlogPost, 'id' | 'publishedAt' | 'updatedAt'>): BlogPost {
+  // Create new post
+  async createPost(data: BlogFormData): Promise<void> {
+    const slug = data.slug || generateSlug(data.title);
     const newPost: BlogPost = {
-      ...post,
-      id: Date.now().toString(),
+      id: generateId(),
+      title: data.title,
+      slug: slug,
+      excerpt: data.excerpt,
+      content: data.content,
+      featuredImage: data.featuredImage,
+      author: data.author,
+      status: data.status,
+      tags: data.tags.split(',').map(t => t.trim().toLowerCase()).filter(t => t),
       publishedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    this.posts.push(newPost);
-    this.savePosts();
-    return newPost;
-  }
 
-  updatePost(id: string, updates: Partial<BlogPost>): BlogPost | null {
-    const index = this.posts.findIndex(post => post.id === id);
-    if (index === -1) return null;
-    
-    this.posts[index] = {
-      ...this.posts[index],
-      ...updates,
+    try {
+      await fetch(`${API_URL}/save-post.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newPost),
+      });
+    } catch (error) {
+      console.error('Failed to create post:', error);
+    }
+  },
+
+  // Update existing post
+  async updatePost(id: string, data: BlogFormData): Promise<void> {
+    const existingPost = await this.getPostById(id);
+    if (!existingPost) return;
+
+    const updatedPost: BlogPost = {
+      ...existingPost,
+      title: data.title,
+      slug: data.slug || generateSlug(data.title),
+      excerpt: data.excerpt,
+      content: data.content,
+      featuredImage: data.featuredImage,
+      author: data.author,
+      status: data.status,
+      tags: data.tags.split(',').map(t => t.trim().toLowerCase()).filter(t => t),
       updatedAt: new Date().toISOString(),
     };
-    this.savePosts();
-    return this.posts[index];
-  }
 
-  deletePost(id: string): boolean {
-    const initialLength = this.posts.length;
-    this.posts = this.posts.filter(post => post.id !== id);
-    this.savePosts();
-    return this.posts.length !== initialLength;
-  }
+    try {
+      await fetch(`${API_URL}/save-post.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedPost),
+      });
+    } catch (error) {
+      console.error('Failed to update post:', error);
+    }
+  },
 
-  getPostById(id: string): BlogPost | undefined {
-    return this.posts.find(post => post.id === id);
-  }
-}
-
-export const blogStorage = new BlogStorage();
+  // Delete post
+  async deletePost(id: string): Promise<void> {
+    try {
+      await fetch(`${API_URL}/delete-post.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+    } catch (error) {
+      console.error('Failed to delete post:', error);
+    }
+  },
+};

@@ -1,7 +1,9 @@
-// src/pages/BlogEditor.tsx
 import { useState, useEffect, FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Save, ArrowLeft, Eye } from 'lucide-react';
+import { Save, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
 import { blogStorage } from '@/services/blogStorage';
 import { BlogFormData } from '@/types/blog';
 
@@ -9,6 +11,8 @@ const BlogEditor = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(!!id);
+  const [showPreview, setShowPreview] = useState(false);
   const [formData, setFormData] = useState<BlogFormData>({
     title: '',
     excerpt: '',
@@ -21,52 +25,56 @@ const BlogEditor = () => {
 
   useEffect(() => {
     if (id) {
-      const post = blogStorage.getPostById(id);
-      if (post) {
-        setFormData({
-          title: post.title,
-          excerpt: post.excerpt,
-          content: post.content,
-          featuredImage: post.featuredImage,
-          author: post.author,
-          tags: post.tags.join(', '),
-          status: post.status,
-        });
-      }
+      const loadPost = async () => {
+        const post = await blogStorage.getPostById(id);
+        if (post) {
+          setFormData({
+            title: post.title,
+            excerpt: post.excerpt,
+            content: post.content,
+            featuredImage: post.featuredImage,
+            author: post.author,
+            tags: post.tags.join(', '),
+            status: post.status,
+          });
+        }
+        setInitialLoading(false);
+      };
+      loadPost();
     }
   }, [id]);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
-    const tagsArray = formData.tags.split(',').map(tag => tag.trim().toLowerCase());
-    
-    const slug = formData.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-
-    const postData = {
+    const postData: BlogFormData = {
       title: formData.title,
-      slug,
       excerpt: formData.excerpt,
       content: formData.content,
       featuredImage: formData.featuredImage,
       author: formData.author,
+      tags: formData.tags,
       status: formData.status,
-      tags: tagsArray,
     };
 
     if (id) {
-      blogStorage.updatePost(id, postData);
+      await blogStorage.updatePost(id, postData);
     } else {
-      blogStorage.createPost(postData);
+      await blogStorage.createPost(postData);
     }
 
     setLoading(false);
     navigate('/admin/dashboard');
   };
+
+  if (initialLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -84,15 +92,25 @@ const BlogEditor = () => {
                 {id ? 'Edit Blog Post' : 'Create New Blog Post'}
               </h1>
             </div>
-            <button
-              type="submit"
-              form="blog-form"
-              disabled={loading}
-              className="flex items-center gap-2 px-6 py-2 bg-primary-foreground/10 rounded hover:bg-primary-foreground/20 transition-colors disabled:opacity-50"
-            >
-              <Save className="w-4 h-4" />
-              {loading ? 'Saving...' : 'Save Post'}
-            </button>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowPreview(!showPreview)}
+                className="flex items-center gap-2 px-4 py-2 bg-primary-foreground/10 rounded hover:bg-primary-foreground/20 transition-colors"
+              >
+                {showPreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPreview ? 'Hide Preview' : 'Show Preview'}
+              </button>
+              <button
+                type="submit"
+                form="blog-form"
+                disabled={loading}
+                className="flex items-center gap-2 px-6 py-2 bg-primary-foreground/10 rounded hover:bg-primary-foreground/20 transition-colors disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                {loading ? 'Saving...' : 'Save Post'}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -178,20 +196,61 @@ const BlogEditor = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
-              Content (Markdown supported) *
-            </label>
-            <textarea
-              required
-              rows={20}
-              value={formData.content}
-              onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-              className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 font-mono text-sm"
-              placeholder="# Heading
+            <div className="flex justify-between items-center mb-2">
+              <label className="block text-sm font-medium text-foreground">
+                Content (Markdown supported) *
+              </label>
+              <div className="text-xs text-muted-foreground">
+                Supports: # H1, ## H2, ### H3, **bold**, *italic*, - lists, 1. numbered
+              </div>
+            </div>
+            
+            {showPreview ? (
+              <div className="border border-border rounded-lg">
+                <div className="bg-secondary px-4 py-2 border-b border-border text-sm font-medium">
+                  Preview
+                </div>
+                <div className="prose prose-primary max-w-none p-6 min-h-[500px]">
+                  <ReactMarkdown 
+                    remarkPlugins={[remarkGfm]}
+                    rehypePlugins={[rehypeRaw]}
+                    components={{
+                      h1: ({ node, ...props }) => <h1 className="text-3xl font-bold mt-8 mb-4" {...props} />,
+                      h2: ({ node, ...props }) => <h2 className="text-2xl font-bold mt-6 mb-3" {...props} />,
+                      h3: ({ node, ...props }) => <h3 className="text-xl font-semibold mt-5 mb-2" {...props} />,
+                      ul: ({ node, ...props }) => <ul className="list-disc pl-6 my-4 space-y-2" {...props} />,
+                      ol: ({ node, ...props }) => <ol className="list-decimal pl-6 my-4 space-y-2" {...props} />,
+                      strong: ({ node, ...props }) => <strong className="font-bold text-primary" {...props} />,
+                    }}
+                  >
+                    {formData.content || '*Nothing to preview yet. Start writing above!*'}
+                  </ReactMarkdown>
+                </div>
+              </div>
+            ) : (
+              <textarea
+                required
+                rows={20}
+                value={formData.content}
+                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 font-mono text-sm"
+                placeholder={`# Heading 1
 
-Write your blog content here using Markdown...
-"
-            />
+## Heading 2
+
+### Heading 3
+
+**Bold text** and *italic text*
+
+- List item 1
+- List item 2
+
+1. Numbered item 1
+2. Numbered item 2
+
+Write your blog content here using Markdown...`}
+              />
+            )}
           </div>
 
           <div>

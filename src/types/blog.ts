@@ -15,6 +15,7 @@ export interface BlogPost {
 
 export interface BlogFormData {
   title: string;
+  slug?: string;  // Add this line - makes slug optional
   excerpt: string;
   content: string;
   featuredImage: string;

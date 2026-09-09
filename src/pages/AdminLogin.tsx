@@ -1,4 +1,3 @@
-// src/pages/AdminLogin.tsx
 import { useState, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock } from 'lucide-react';
@@ -13,7 +12,7 @@ const AdminLogin = () => {
   // Admin credentials (in production, this should be verified on a backend)
   const ADMIN_CREDENTIALS = {
     email: 'admin@wovenmonk.com',
-    password: 'wovenmonk2024'
+    password:'12345678'
   };
 
   const handleSubmit = async (e: FormEvent) => {

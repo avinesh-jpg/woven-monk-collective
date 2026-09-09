@@ -12,6 +12,7 @@ import BlogListing from "./pages/BlogListing.tsx";
 import BlogPost from "./pages/BlogPost.tsx";
 import WhyUs from '@/pages/WhyUs';
 import ContactPage from '@/pages/ContactPage';
+import ScrollToTop from "./components/ScrollToTop";
 
 const queryClient = new QueryClient();
 
@@ -21,6 +22,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+      <ScrollToTop />
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/blog" element={<BlogListing />} />

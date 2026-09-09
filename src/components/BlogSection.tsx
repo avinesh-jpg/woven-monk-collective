@@ -1,4 +1,3 @@
-// src/components/BlogSection.tsx
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, User, Tag, Clock } from 'lucide-react';
@@ -10,10 +9,21 @@ const BlogSection = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loadPosts = () => {
-      const allPosts = blogStorage.getAllPosts();
-      setPosts(allPosts);
-      setLoading(false);
+    const loadPosts = async () => {
+      try {
+        setLoading(true);
+        const allPosts = await blogStorage.getAllPosts();
+        // Ensure posts is an array and only get published posts
+        const publishedPosts = Array.isArray(allPosts) 
+          ? allPosts.filter(post => post.status === 'published') 
+          : [];
+        setPosts(publishedPosts.slice(0, 3)); // Only show latest 3
+      } catch (error) {
+        console.error('Error loading blog posts:', error);
+        setPosts([]);
+      } finally {
+        setLoading(false);
+      }
     };
     loadPosts();
   }, []);
